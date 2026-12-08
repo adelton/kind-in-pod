@@ -33,7 +33,8 @@ Command Output: Error: invalid config provided: cannot set hostname when running
 
 The first error can be resolved by
 ```console
-[root@container /]# sed -i 's/utsns=.*/utsns="private"/' /etc/containers/containers.conf
+[root@container /]# printf '[containers]\nutsns="private"\n' \
+                      | tee /etc/containers/containers.conf.d/90-kind.conf
 ```
 
 which gets us to
@@ -51,8 +52,8 @@ INFO: running in a user namespace (experimental)
 ERROR: UserNS: cpu controller needs to be delegated
 ```
 
-The solution is to add `; s/cgroups=.*/cgroups="enabled"/` to the `sed`
-command used to tweak `/etc/containers/containers.conf`. This change
+The solution is to add `cgroups="enabled"` to the drop-in override
+file `/etc/containers/containers.conf.d/90-kind.conf`. This change
 gets us to
 ```console
 [root@container /]# kind delete cluster
@@ -94,7 +95,9 @@ Based on the above investigation, we can use a `Dockerfile`
 FROM quay.io/podman/stable
 RUN curl -Lfso /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-amd64
 RUN chmod +x /usr/local/bin/kind
-RUN sed -i 's/utsns=.*/utsns="private"/; s/cgroups=.*/cgroups="enabled"/' /etc/containers/containers.conf
+RUN mkdir -p /etc/containers/containers.conf.d
+RUN printf '[containers]\nutsns="private"\ncgroups="enabled"\n' \
+        | tee /etc/containers/containers.conf.d/90-kind.conf
 ENV KIND_EXPERIMENTAL_PROVIDER=podman
 ```
 to build a container image which could be used in various scenarios.

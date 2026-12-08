@@ -2,7 +2,8 @@ FROM quay.io/podman/stable
 RUN dnf install -y kubernetes-client && dnf clean all
 RUN curl -Lfso /usr/local/bin/kind https://kind.sigs.k8s.io/dl/v0.33.0/kind-linux-$( rpm --eval '%{_arch}' | sed 's/aarch64/arm64/;t;s/.*/amd64/' )
 RUN chmod +x /usr/local/bin/kind
-RUN sed -i 's/utsns=.*/utsns="private"/; s/cgroups=.*/cgroups="enabled"/' /etc/containers/containers.conf
+RUN mkdir -p /etc/containers/containers.conf.d
+COPY containers.conf /etc/containers/containers.conf.d/90-kind.conf
 COPY kind-cluster.yaml /etc/
 COPY kind-create-cluster.sh /usr/local/bin/kind-create-cluster
 ENV KIND_EXPERIMENTAL_PROVIDER=podman
